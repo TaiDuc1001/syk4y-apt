@@ -49,6 +49,18 @@ while [[ $# -gt 0 ]]; do
       args+=(--arch "$2")
       shift 2
       ;;
+    --account)
+      if [[ $# -lt 2 ]]; then
+        echo "Missing value for $1" >&2
+        exit 2
+      fi
+      args+=(--account "$2")
+      shift 2
+      ;;
+    --account=*)
+      args+=(--account "${1#*=}")
+      shift
+      ;;
     --wheel-arch)
       if [[ $# -lt 2 ]]; then
         echo "Missing value for $1" >&2

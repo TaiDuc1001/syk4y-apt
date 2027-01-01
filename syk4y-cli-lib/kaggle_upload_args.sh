@@ -18,6 +18,7 @@ kaggle_upload_parse_args() {
   WHEEL_ARCH_OVERRIDE=""
   EXCLUDE_PATTERNS=()
   REPORT_PATH=""
+  ACCOUNT_OVERRIDE=""
   ARTIFACT_FILTERS=()
   ARTIFACT_FILTER_IDS=()
 
@@ -108,6 +109,18 @@ kaggle_upload_parse_args() {
         REPORT_PATH="${1#*=}"
         shift
         ;;
+      --account)
+        if [[ $# -lt 2 ]]; then
+          echo "Missing value for $1" >&2
+          exit 2
+        fi
+        ACCOUNT_OVERRIDE="$2"
+        shift 2
+        ;;
+      --account=*)
+        ACCOUNT_OVERRIDE="${1#*=}"
+        shift
+        ;;
       -h|--help)
         kaggle_upload_usage
         exit 0
@@ -183,6 +196,7 @@ kaggle_upload_prepare_context() {
   FORCE_UPLOAD=0
   DRY_RUN="${DRY_RUN_OVERRIDE:-0}"
   WHEEL_ARCH="${WHEEL_ARCH:-native}"
+  KAGGLE_ACCOUNT="${ACCOUNT_OVERRIDE:-${SYK4Y_ACCOUNT:-}}"
   if [[ -n "$WHEEL_ARCH_OVERRIDE" ]]; then
     WHEEL_ARCH="$WHEEL_ARCH_OVERRIDE"
   fi

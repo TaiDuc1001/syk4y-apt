@@ -130,6 +130,18 @@ while [[ $# -gt 0 ]]; do
       WHEEL_ARCH="$2"
       shift 2
       ;;
+    --account)
+      if [[ $# -lt 2 ]]; then
+        echo "Missing value for $1" >&2
+        exit 2
+      fi
+      ACCOUNT_OVERRIDE="$2"
+      shift 2
+      ;;
+    --account=*)
+      ACCOUNT_OVERRIDE="${1#*=}"
+      shift
+      ;;
     --wheel-arch)
       if [[ $# -lt 2 ]]; then
         echo "Missing value for $1" >&2
@@ -234,7 +246,7 @@ REPO_SLUG="$(syk4y_slugify "$REPO_NAME")"
 PYTHON_BIN="$(syk4y_resolve_python_bin_or_die "$REPO_ROOT" "syk4y gen")"
 KAGGLE_USERNAME=""
 if [[ "${#SELECTED_ARTIFACTS[@]}" -gt 0 ]]; then
-  KAGGLE_USERNAME="$(syk4y_resolve_kaggle_username "$PYTHON_BIN" 0)"
+  KAGGLE_USERNAME="$(syk4y_resolve_kaggle_username "$PYTHON_BIN" 0 "${ACCOUNT_OVERRIDE:-}")"
 fi
 
 if [[ "$OUT_FILE" == /* ]]; then

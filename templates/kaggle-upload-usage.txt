@@ -13,6 +13,7 @@ Options:
   --wheel-arch ARCH     (Deprecated) Alias for --arch
   --exclude PATTERN     Exclude dataset paths matching glob or prefix (can be repeated)
   --report FILE         Save JSON diagnostic report to FILE
+  --account ID          Kaggle account ID from ~/.syk4y/accounts.json (or SYK4Y_ACCOUNT)
   --repo-root DIR       Target repository root (default: current directory)
   -h, --help            Show this help
 

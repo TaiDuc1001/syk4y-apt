@@ -154,24 +154,46 @@ kaggle_cli_ok = bool(kaggle_cli_path) or kaggle_module_ok
 if not kaggle_cli_ok:
     warnings.append({"component": "Kaggle CLI", "warning": "Kaggle CLI/package not installed", "fix": f"pip install kaggle  (or uv pip install --python '{python_bin}' kaggle)"})
 
-# 5. Kaggle Authentication
 auth_ok = False
 auth_username = ""
-kaggle_json = Path.home() / ".kaggle" / "kaggle.json"
-if os.environ.get("KAGGLE_USERNAME") and os.environ.get("KAGGLE_KEY"):
-    auth_ok = True
-    auth_username = os.environ["KAGGLE_USERNAME"]
-elif kaggle_json.is_file():
-    try:
-        data = json.loads(kaggle_json.read_text(encoding="utf-8"))
-        if data.get("username") and data.get("key"):
-            auth_ok = True
-            auth_username = data["username"]
-    except Exception:
-        pass
+auth_account_id = None
+auth_source = ""
+accounts_total = 0
+accounts_enabled = 0
+active_account_id = None
+try:
+    sys.path.insert(0, str(Path(os.environ["SCRIPT_DIR_DOC"]) / "syk4y-lib"))
+    import accounts as _acc_mod
+    pool = _acc_mod.load_accounts()
+    accounts_total = len(pool)
+    accounts_enabled = len([a for a in pool if a.get("enabled", True)])
+    active_account_id = _acc_mod.get_active_account_id()
+    creds = _acc_mod.resolve_credentials(strict_account=False)
+    if creds and creds.get("username") and creds.get("key"):
+        auth_ok = True
+        auth_username = creds["username"]
+        auth_account_id = creds.get("id")
+        auth_source = creds.get("source", "")
+        if auth_account_id and not creds.get("enabled", True):
+            warnings.append({"component": "Authentication", "warning": f"Active Kaggle account '{auth_account_id}' is disabled", "fix": f"Run: syk4y kaggle account enable {auth_account_id}"})
+except Exception:
+    kaggle_json = Path.home() / ".kaggle" / "kaggle.json"
+    if os.environ.get("KAGGLE_USERNAME") and os.environ.get("KAGGLE_KEY"):
+        auth_ok = True
+        auth_username = os.environ["KAGGLE_USERNAME"]
+        auth_source = "env"
+    elif kaggle_json.is_file():
+        try:
+            data = json.loads(kaggle_json.read_text(encoding="utf-8"))
+            if data.get("username") and data.get("key"):
+                auth_ok = True
+                auth_username = data["username"]
+                auth_source = f"file:{kaggle_json}"
+        except Exception:
+            pass
 
 if not auth_ok:
-    warnings.append({"component": "Authentication", "warning": "Kaggle credentials not configured", "fix": "Run: syk4y kaggle login"})
+    warnings.append({"component": "Authentication", "warning": "Kaggle credentials not configured", "fix": "Run: syk4y kaggle login  (or: syk4y kaggle account add --id main ...)"})
 
 # 6. Artifacts
 initialized_count = 0
@@ -269,7 +291,7 @@ if json_mode:
         "python_runtime": {"status": "OK" if py_ok else "ERROR", "version": py_ver, "path": python_bin, "type": env_type, "pip": pip_ok, "uv": uv_ok},
         "bash_version": {"status": "OK" if bash_ok else "ERROR", "version": bash_ver, "major": bash_major},
         "kaggle_cli": {"status": "OK" if kaggle_cli_ok else "WARNING", "installed": kaggle_cli_ok, "path": kaggle_cli_path or "python_module"},
-        "authentication": {"status": "OK" if auth_ok else "WARNING", "configured": auth_ok, "username": auth_username},
+        "authentication": {"status": "OK" if auth_ok else "WARNING", "configured": auth_ok, "username": auth_username, "account_id": auth_account_id, "source": auth_source, "accounts_total": accounts_total, "accounts_enabled": accounts_enabled, "active_account": active_account_id},
         "artifacts": {"status": "OK", "count": initialized_count, "items": artifact_items},
         "wheelhouse": {"status": "OK" if "Valid" in wheelhouse_state else ("WARNING" if "Not" in wheelhouse_state else "ERROR"), "state": wheelhouse_state, "path": str(wheelhouse_path) if wheelhouse_path else None},
         "disk_space": {"status": "OK" if disk_ok else "WARNING", "available_gb": round(free_gb, 2)},
@@ -295,7 +317,10 @@ print(f"{rpad('Project root')}{'OK' if project_root_ok else 'ERROR'}")
 print(f"{rpad('Python runtime')}{'OK' if py_ok else 'ERROR'}")
 print(f"{rpad('Bash version')}{'OK' if bash_ok else 'ERROR'}")
 print(f"{rpad('Kaggle CLI')}{'OK' if kaggle_cli_ok else 'MISSING'}")
-print(f"{rpad('Authentication')}{'OK' if auth_ok else 'MISSING'}")
+auth_detail = f"OK ({auth_account_id}: {auth_username})" if (auth_ok and auth_account_id) else (f"OK ({auth_username})" if auth_ok else "MISSING")
+print(f"{rpad('Authentication')}{auth_detail}")
+if accounts_total > 0:
+    print(f"{rpad('Kaggle accounts')}{accounts_enabled}/{accounts_total} enabled (active: {active_account_id or 'none'})")
 print(f"{rpad('Artifacts')}{artifacts_display}")
 print(f"{rpad('Wheelhouse')}{wheelhouse_state}")
 print(f"{rpad('Disk space')}{'OK' if disk_ok else 'LOW'}")

@@ -1,5 +1,3 @@
-# Shared implementation for `syk4y kaggle login`.
-
 login_usage() {
   cat "$SCRIPT_DIR/templates/kaggle-login-usage.txt"
 }
@@ -7,6 +5,7 @@ login_usage() {
 kaggle_login() {
   local username="${KAGGLE_USERNAME:-}"
   local key="${KAGGLE_KEY:-}"
+  local account_id=""
   local force=0
   local non_interactive=0
   local kaggle_dir="$HOME/.kaggle"
@@ -15,6 +14,14 @@ kaggle_login() {
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
+      --id)
+        if [[ $# -lt 2 ]]; then
+          echo "Missing value for $1" >&2
+          exit 2
+        fi
+        account_id="$2"
+        shift 2
+        ;;
       --username)
         if [[ $# -lt 2 ]]; then
           echo "Missing value for $1" >&2
@@ -51,7 +58,7 @@ kaggle_login() {
     esac
   done
 
-  if [[ -n "$username" || -n "$key" ]]; then
+  if [[ -n "$username" || -n "$key" || -n "$account_id" ]]; then
     has_explicit_creds=1
   fi
 
@@ -60,8 +67,8 @@ kaggle_login() {
     parse_out="$(
       "$PYTHON_BIN" "$SCRIPT_DIR/syk4y-lib/kaggle_login_json_cli.py" status "$kaggle_json"
     )"
-    existing_status="${parse_out%%$'\t'*}"
-    existing_username="${parse_out#*$'\t'}"
+    existing_status="${parse_out%%$'	'*}"
+    existing_username="${parse_out#*$'	'}"
 
     if [[ "$existing_status" == "OK" ]]; then
       echo "Kaggle credentials already configured."
@@ -110,16 +117,18 @@ kaggle_login() {
 
   chmod 600 "$kaggle_json"
 
-  # Best-effort auth check if kaggle CLI is available.
+  local resolved_id="${account_id:-$username}"
+  "$PYTHON_BIN" "$SCRIPT_DIR/syk4y-lib/account_cli.py" add     --id "$resolved_id"     --username "$username"     --key "$key"     --force     --use     --no-sync     --no-validate >/dev/null 2>&1 || true
+
   if command -v kaggle >/dev/null 2>&1; then
-    if kaggle datasets list -s test -p 1 >/dev/null 2>&1; then
-      echo "Kaggle credentials saved and verified: $kaggle_json"
+    if KAGGLE_USERNAME="$username" KAGGLE_KEY="$key" kaggle datasets list -s test -p 1 >/dev/null 2>&1; then
+      echo "Kaggle credentials saved and verified: $kaggle_json (account: $resolved_id)"
     else
       echo "Kaggle credentials saved at $kaggle_json (verification command failed)." >&2
       echo "Check username/key and try: kaggle datasets list -s test -p 1" >&2
     fi
   else
-    echo "Kaggle credentials saved at $kaggle_json"
+    echo "Kaggle credentials saved at $kaggle_json (account: $resolved_id)"
     echo "Install kaggle CLI to verify: kaggle datasets list -s test -p 1"
   fi
 }

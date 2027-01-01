@@ -5,6 +5,7 @@ Options:
   -u, --upload-dir DIR   Upload root (default: kaggle_upload under repo root)
   -w, --wheelhouse FILE  Wheelhouse archive filename/path (default: wheelhouse.zip)
   --arch ARCH            Target architecture for wheelhouse: native|x86_64|aarch64 (default: native)
+  --account ID           Kaggle account ID to use for dataset metadata owner
   --wheel-arch ARCH      (Deprecated) Alias for --arch
   -h, --help             Show this help
 

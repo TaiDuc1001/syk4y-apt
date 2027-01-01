@@ -1,7 +1,8 @@
 Usage:
-  syk4y kaggle login [--username USERNAME] [--key KEY] [--force] [--non-interactive]
+  syk4y kaggle login [--id ALIAS] [--username USERNAME] [--key KEY] [--force] [--non-interactive]
 
 Options:
+  --id ALIAS            Account alias to save in ~/.syk4y/accounts.json (default: username)
   --username USERNAME   Kaggle username
   --key KEY             Kaggle API key
   --force               Overwrite existing ~/.kaggle/kaggle.json

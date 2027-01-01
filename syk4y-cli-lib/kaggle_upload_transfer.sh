@@ -501,7 +501,7 @@ kaggle_upload_run_flow() {
   trap release_upload_lock EXIT RETURN INT TERM
 
   ensure_kaggle_upload_prereqs
-  KAGGLE_UPLOAD_USERNAME="$(syk4y_resolve_kaggle_username "$PYTHON_BIN" 1)"
+  KAGGLE_UPLOAD_USERNAME="$(syk4y_resolve_kaggle_username "$PYTHON_BIN" 1 "${KAGGLE_ACCOUNT:-}")"
   resolve_initialized_artifacts
   verify_dataset_structure
 

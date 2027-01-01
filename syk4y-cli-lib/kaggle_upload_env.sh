@@ -130,17 +130,17 @@ ensure_kaggle_cli() {
 }
 
 has_kaggle_credentials() {
-  syk4y_has_kaggle_credentials "$PYTHON_BIN"
+  syk4y_has_kaggle_credentials "$PYTHON_BIN" "${KAGGLE_ACCOUNT:-}"
 }
 
 ensure_kaggle_upload_prereqs() {
-  syk4y_export_kaggle_credentials "$PYTHON_BIN"
+  syk4y_export_kaggle_credentials "$PYTHON_BIN" "${KAGGLE_ACCOUNT:-}"
   ensure_kaggle_cli
   if has_kaggle_credentials; then
     return
   fi
   echo "Error: Kaggle credentials are not configured. Upload requires authentication." >&2
-  echo "Run: syk4y kaggle login" >&2
+  echo "Run: syk4y kaggle login  (or: syk4y kaggle account add --id main ...)" >&2
   echo "Or set env vars: KAGGLE_USERNAME and KAGGLE_KEY" >&2
   exit 1
 }
